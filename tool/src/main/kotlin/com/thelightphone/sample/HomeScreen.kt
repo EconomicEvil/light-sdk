@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
@@ -284,6 +287,14 @@ private fun randomGapCenter(): Float {
 return 0.28f + Random.nextFloat() * 0.44f
 }
 }
+@Composable
+private fun inkColor(): Color {
+return if (LightThemeTokens.colors.background.luminance() > 0.5f) {
+Color.Black
+} else {
+Color.White
+}
+}
 @InitialScreen
 class HomeScreen(sealedActivity: SealedLightActivity) :
 LightScreen<Unit, HomeScreenViewModel>(sealedActivity) {
@@ -342,6 +353,7 @@ private fun CatalogView(
 ui: GflpUiState,
 onSelectGame: (GflpGame) -> Unit,
 ) {
+val ink = inkColor()
 Row(
 modifier = Modifier
 .fillMaxWidth()
@@ -370,7 +382,7 @@ Column(
 modifier = Modifier
 .fillMaxWidth()
 .padding(bottom = 14.dp)
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .lightClickable { onSelectGame(game) }
 .padding(16.dp),
 ) {
@@ -399,7 +411,7 @@ lighten = true,
 }
 }
 @Composable
-private fun GameShell(
+private fun ColumnScope.GameShell(
 game: GflpGame,
 ui: GflpUiState,
 onBack: () -> Unit,
@@ -409,6 +421,7 @@ onFlap: () -> Unit,
 onMoveShip: (Int) -> Unit,
 ) {
 val best = ui.bestFor(game)
+val ink = inkColor()
 Row(
 modifier = Modifier
 .fillMaxWidth()
@@ -437,22 +450,22 @@ Box(
 modifier = Modifier
 .fillMaxWidth()
 .weight(1f)
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .let { base ->
 if (game == GflpGame.FLAPPY) base.lightClickable { onFlap() } else base
 },
 ) {
 when (game) {
-GflpGame.SNAKE -> SnakeBoard(ui)
-GflpGame.FLAPPY -> FlappyBoard(ui)
-GflpGame.METEORS -> MeteorsBoard(ui)
+GflpGame.SNAKE -> SnakeBoard(ui, ink)
+GflpGame.FLAPPY -> FlappyBoard(ui, ink)
+GflpGame.METEORS -> MeteorsBoard(ui, ink)
 }
 if (ui.gameOver) {
 Column(
 modifier = Modifier
 .align(Alignment.Center)
 .background(LightThemeTokens.colors.background)
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .padding(horizontal = 24.dp, vertical = 18.dp),
 horizontalAlignment = Alignment.CenterHorizontally,
 ) {
@@ -471,7 +484,7 @@ LightText(
 text = "Play Again",
 variant = LightTextVariant.Copy,
 modifier = Modifier
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .lightClickable { onRestart() }
 .padding(horizontal = 18.dp, vertical = 10.dp),
 )
@@ -488,7 +501,7 @@ variant = LightTextVariant.Detail,
 lighten = true,
 modifier = Modifier
 .fillMaxWidth()
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .lightClickable { onFlap() }
 .padding(vertical = 14.dp),
 )
@@ -556,9 +569,10 @@ label: String,
 modifier: Modifier = Modifier,
 onClick: () -> Unit,
 ) {
+val ink = inkColor()
 Box(
 modifier = modifier
-.border(1.dp, LightThemeTokens.colors.foreground)
+.border(1.dp, ink)
 .lightClickable { onClick() }
 .padding(vertical = 12.dp),
 contentAlignment = Alignment.Center,
@@ -570,8 +584,7 @@ variant = LightTextVariant.Detail,
 }
 }
 @Composable
-private fun SnakeBoard(ui: GflpUiState) {
-val ink = LightThemeTokens.colors.foreground
+private fun SnakeBoard(ui: GflpUiState, ink: Color) {
 Canvas(modifier = Modifier.fillMaxSize()) {
 val cellW = size.width / HomeScreenViewModel.SNAKE_COLS
 val cellH = size.height / HomeScreenViewModel.SNAKE_ROWS
@@ -599,8 +612,7 @@ style = if (index == 0) Stroke(width = 3.dp.toPx()) else Fill,
 }
 }
 @Composable
-private fun FlappyBoard(ui: GflpUiState) {
-val ink = LightThemeTokens.colors.foreground
+private fun FlappyBoard(ui: GflpUiState, ink: Color) {
 Canvas(modifier = Modifier.fillMaxSize()) {
 val pipeW = HomeScreenViewModel.FLAPPY_PIPE_WIDTH * size.width
 ui.pipes.forEach { pipe ->
@@ -628,8 +640,7 @@ size = Size(birdSize, birdSize),
 }
 }
 @Composable
-private fun MeteorsBoard(ui: GflpUiState) {
-val ink = LightThemeTokens.colors.foreground
+private fun MeteorsBoard(ui: GflpUiState, ink: Color) {
 Canvas(modifier = Modifier.fillMaxSize()) {
 val laneW = size.width / HomeScreenViewModel.METEOR_LANES
 for (lane in 1 until HomeScreenViewModel.METEOR_LANES) {
