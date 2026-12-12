@@ -381,7 +381,7 @@ text = game.title,
 variant = LightTextVariant.Copy,
 )
 LightText(
-text = "Best $best",
+text = "Best " + best,
 variant = LightTextVariant.Detail,
 lighten = true,
 )
@@ -425,7 +425,7 @@ text = game.title,
 variant = LightTextVariant.Copy,
 )
 LightText(
-text = "ui.score / best",
+text = ui.score.toString() + " / " + best,
 variant = LightTextVariant.Detail,
 lighten = true,
 )
@@ -459,7 +459,7 @@ variant = LightTextVariant.Copy,
 modifier = Modifier.padding(bottom = 6.dp),
 )
 LightText(
-text = "Score ${ui.score}",
+text = "Score " + ui.score,
 variant = LightTextVariant.Detail,
 lighten = true,
 modifier = Modifier.padding(bottom = 14.dp),
