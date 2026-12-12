@@ -62,20 +62,28 @@ val y: Float,
 )
 data class GflpUiState(
 val activeGame: GflpGame? = null,
-val bestScores: Map<GflpGame, Int> = emptyMap(),
+val snakeBest: Int = 0,
+val flappyBest: Int = 0,
+val meteorsBest: Int = 0,
 val score: Int = 0,
 val gameOver: Boolean = false,
-val snake: List = listOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7)),
+val snake: Array<GridCell> = arrayOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7)),
 val snakeDir: SnakeDir = SnakeDir.RIGHT,
 val food: GridCell = GridCell(10, 7),
 val birdY: Float = 0.5f,
 val birdVelocity: Float = 0f,
-val pipes: List = emptyList(),
+val pipes: Array<PipeObstacle> = emptyArray(),
 val shipLane: Int = 2,
-val meteors: List = emptyList(),
+val meteors: Array<MeteorRock> = emptyArray(),
 val meteorSpawnCounter: Int = 0,
-)
-class HomeScreenViewModel : LightViewModel() {
+) {
+fun bestFor(game: GflpGame): Int = when (game) {
+GflpGame.SNAKE -> snakeBest
+GflpGame.FLAPPY -> flappyBest
+GflpGame.METEORS -> meteorsBest
+}
+}
+class HomeScreenViewModel : LightViewModel<Unit>() {
 companion object {
 const val SNAKE_COLS = 14
 const val SNAKE_ROWS = 14
@@ -88,9 +96,9 @@ val state = MutableStateFlow(GflpUiState())
 fun openGame(game: GflpGame) {
 state.update { current ->
 when (game) {
-GflpGame.SNAKE -> freshSnakeState(current.bestScores)
-GflpGame.FLAPPY -> freshFlappyState(current.bestScores)
-GflpGame.METEORS -> freshMeteorsState(current.bestScores)
+GflpGame.SNAKE -> freshSnakeState(current)
+GflpGame.FLAPPY -> freshFlappyState(current)
+GflpGame.METEORS -> freshMeteorsState(current)
 }
 }
 }
@@ -118,7 +126,7 @@ if (opposite) current else current.copy(snakeDir = nextDir)
 fun flapBird() {
 state.update { current ->
 if (current.activeGame != GflpGame.FLAPPY) return@update current
-if (current.gameOver) return@update freshFlappyState(current.bestScores)
+if (current.gameOver) return@update freshFlappyState(current)
 current.copy(birdVelocity = -0.052f)
 }
 }
@@ -140,34 +148,37 @@ GflpGame.METEORS -> stepMeteors(current)
 }
 }
 }
-private fun freshSnakeState(bestScores: Map<GflpGame, Int>): GflpUiState {
-val startSnake = listOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7))
-return GflpUiState(
+private fun freshSnakeState(current: GflpUiState): GflpUiState {
+val startSnake = arrayOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7))
+return current.copy(
 activeGame = GflpGame.SNAKE,
-bestScores = bestScores,
+score = 0,
+gameOver = false,
 snake = startSnake,
 snakeDir = SnakeDir.RIGHT,
 food = spawnFood(startSnake),
 )
 }
-private fun freshFlappyState(bestScores: Map<GflpGame, Int>): GflpUiState {
-return GflpUiState(
+private fun freshFlappyState(current: GflpUiState): GflpUiState {
+return current.copy(
 activeGame = GflpGame.FLAPPY,
-bestScores = bestScores,
+score = 0,
+gameOver = false,
 birdY = 0.48f,
 birdVelocity = -0.02f,
-pipes = listOf(
+pipes = arrayOf(
 PipeObstacle(x = 0.95f, gapCenterY = randomGapCenter()),
 PipeObstacle(x = 1.55f, gapCenterY = randomGapCenter()),
 ),
 )
 }
-private fun freshMeteorsState(bestScores: Map<GflpGame, Int>): GflpUiState {
-return GflpUiState(
+private fun freshMeteorsState(current: GflpUiState): GflpUiState {
+return current.copy(
 activeGame = GflpGame.METEORS,
-bestScores = bestScores,
+score = 0,
+gameOver = false,
 shipLane = METEOR_LANES / 2,
-meteors = listOf(MeteorRock(lane = Random.nextInt(METEOR_LANES), y = 0.05f)),
+meteors = arrayOf(MeteorRock(lane = Random.nextInt(METEOR_LANES), y = 0.05f)),
 meteorSpawnCounter = 0,
 )
 }
@@ -176,22 +187,22 @@ val head = current.snake.first()
 val nextHead = GridCell(head.x + current.snakeDir.dx, head.y + current.snakeDir.dy)
 val outOfBounds = nextHead.x !in 0 until SNAKE_COLS || nextHead.y !in 0 until SNAKE_ROWS
 val ateFood = nextHead == current.food
-val bodyToCheck = if (ateFood) current.snake else current.snake.dropLast(1)
+val bodyToCheck = if (ateFood) current.snake.toList() else current.snake.dropLast(1)
 if (outOfBounds || nextHead in bodyToCheck) {
 return current.copy(gameOver = true)
 }
-val nextSnake = if (ateFood) {
+val nextSnake = (if (ateFood) {
 listOf(nextHead) + current.snake
 } else {
 listOf(nextHead) + current.snake.dropLast(1)
-}
+}).toTypedArray()
 val nextScore = if (ateFood) current.score + 1 else current.score
 val nextFood = if (ateFood) spawnFood(nextSnake) else current.food
 return current.copy(
 snake = nextSnake,
 food = nextFood,
 score = nextScore,
-bestScores = updatedBest(current.bestScores, GflpGame.SNAKE, nextScore),
+snakeBest = maxOf(current.snakeBest, nextScore),
 )
 }
 private fun stepFlappy(current: GflpUiState): GflpUiState {
@@ -220,24 +231,24 @@ overlapsX && outsideGap
 return current.copy(
 birdY = nextBirdY,
 birdVelocity = nextVelocity,
-pipes = movedPipes,
+pipes = movedPipes.toTypedArray(),
 score = nextScore,
 gameOver = hitPipe,
-bestScores = updatedBest(current.bestScores, GflpGame.FLAPPY, nextScore),
+flappyBest = maxOf(current.flappyBest, nextScore),
 )
 }
 private fun stepMeteors(current: GflpUiState): GflpUiState {
 val speed = (0.065f + (current.score / 25) * 0.008f).coerceAtMost(0.115f)
 var cleared = 0
-val kept = mutableListOf()
-for (rock in current.meteors) {
+val kept = current.meteors.mapNotNull { rock ->
 val nextY = rock.y + speed
 if (nextY > 1.02f) {
 cleared += 1
+null
 } else {
-kept.add(rock.copy(y = nextY))
+rock.copy(y = nextY)
 }
-}
+}.toMutableList()
 val nextCounter = current.meteorSpawnCounter + 1
 val spawnEvery = (5 - (current.score / 20)).coerceAtLeast(3)
 val resetCounter = if (nextCounter >= spawnEvery) {
@@ -251,14 +262,14 @@ rock.lane == current.shipLane && rock.y in 0.80f..0.95f
 }
 val nextScore = current.score + cleared
 return current.copy(
-meteors = kept,
+meteors = kept.toTypedArray(),
 meteorSpawnCounter = resetCounter,
 score = nextScore,
 gameOver = hitShip,
-bestScores = updatedBest(current.bestScores, GflpGame.METEORS, nextScore),
+meteorsBest = maxOf(current.meteorsBest, nextScore),
 )
 }
-private fun spawnFood(occupied: List): GridCell {
+private fun spawnFood(occupied: Array<GridCell>): GridCell {
 val open = buildList {
 for (y in 0 until SNAKE_ROWS) {
 for (x in 0 until SNAKE_COLS) {
@@ -272,19 +283,11 @@ return if (open.isEmpty()) GridCell(0, 0) else open.random()
 private fun randomGapCenter(): Float {
 return 0.28f + Random.nextFloat() * 0.44f
 }
-private fun updatedBest(
-bestScores: Map<GflpGame, Int>,
-game: GflpGame,
-score: Int,
-): Map<GflpGame, Int> {
-val prev = bestScores[game] ?: 0
-return if (score > prev) bestScores + (game to score) else bestScores
-}
 }
 @InitialScreen
 class HomeScreen(sealedActivity: SealedLightActivity) :
 LightScreen<Unit, HomeScreenViewModel>(sealedActivity) {
-override val viewModelClass: Class
+override val viewModelClass: Class<HomeScreenViewModel>
 get() = HomeScreenViewModel::class.java
 override fun createViewModel(): HomeScreenViewModel {
 return HomeScreenViewModel()
@@ -316,7 +319,7 @@ modifier = Modifier
 val active = ui.activeGame
 if (active == null) {
 CatalogView(
-bestScores = ui.bestScores,
+ui = ui,
 onSelectGame = viewModel::openGame,
 )
 } else {
@@ -336,7 +339,7 @@ onMoveShip = viewModel::moveShip,
 }
 @Composable
 private fun CatalogView(
-bestScores: Map<GflpGame, Int>,
+ui: GflpUiState,
 onSelectGame: (GflpGame) -> Unit,
 ) {
 Row(
@@ -362,7 +365,7 @@ lighten = true,
 modifier = Modifier.padding(bottom = 24.dp),
 )
 GflpGame.entries.forEach { game ->
-val best = bestScores[game] ?: 0
+val best = ui.bestFor(game)
 Column(
 modifier = Modifier
 .fillMaxWidth()
@@ -405,7 +408,7 @@ onTurnSnake: (SnakeDir) -> Unit,
 onFlap: () -> Unit,
 onMoveShip: (Int) -> Unit,
 ) {
-val best = ui.bestScores[game] ?: 0
+val best = ui.bestFor(game)
 Row(
 modifier = Modifier
 .fillMaxWidth()
