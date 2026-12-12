@@ -1,4 +1,4 @@
-package com.thelightphone.sample
+package com.ubgc.gflp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
