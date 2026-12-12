@@ -67,14 +67,14 @@ val flappyBest: Int = 0,
 val meteorsBest: Int = 0,
 val score: Int = 0,
 val gameOver: Boolean = false,
-val snake: Array<GridCell> = arrayOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7)),
+val snake: Array = arrayOf(GridCell(6, 7), GridCell(5, 7), GridCell(4, 7)),
 val snakeDir: SnakeDir = SnakeDir.RIGHT,
 val food: GridCell = GridCell(10, 7),
 val birdY: Float = 0.5f,
 val birdVelocity: Float = 0f,
-val pipes: Array<PipeObstacle> = emptyArray(),
+val pipes: Array = emptyArray(),
 val shipLane: Int = 2,
-val meteors: Array<MeteorRock> = emptyArray(),
+val meteors: Array = emptyArray(),
 val meteorSpawnCounter: Int = 0,
 ) {
 fun bestFor(game: GflpGame): Int = when (game) {
@@ -83,7 +83,7 @@ GflpGame.FLAPPY -> flappyBest
 GflpGame.METEORS -> meteorsBest
 }
 }
-class HomeScreenViewModel : LightViewModel<Unit>() {
+class HomeScreenViewModel : LightViewModel() {
 companion object {
 const val SNAKE_COLS = 14
 const val SNAKE_ROWS = 14
@@ -269,7 +269,7 @@ gameOver = hitShip,
 meteorsBest = maxOf(current.meteorsBest, nextScore),
 )
 }
-private fun spawnFood(occupied: Array<GridCell>): GridCell {
+private fun spawnFood(occupied: Array): GridCell {
 val open = buildList {
 for (y in 0 until SNAKE_ROWS) {
 for (x in 0 until SNAKE_COLS) {
@@ -287,7 +287,7 @@ return 0.28f + Random.nextFloat() * 0.44f
 @InitialScreen
 class HomeScreen(sealedActivity: SealedLightActivity) :
 LightScreen<Unit, HomeScreenViewModel>(sealedActivity) {
-override val viewModelClass: Class<HomeScreenViewModel>
+override val viewModelClass: Class
 get() = HomeScreenViewModel::class.java
 override fun createViewModel(): HomeScreenViewModel {
 return HomeScreenViewModel()
