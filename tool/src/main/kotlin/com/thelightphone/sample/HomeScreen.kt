@@ -293,4 +293,3 @@ class HomeScreenViewModel : LightViewModel<Unit>() {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(lines.joinToString("\n"))
-     
