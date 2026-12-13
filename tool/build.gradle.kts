@@ -40,7 +40,7 @@ android {
     defaultConfig {
         minSdk = rootProject.ext["minSdk"] as Int
         targetSdk = rootProject.ext["targetSdk"] as Int
-versionCode = 2
+
         manifestPlaceholders["sdkVersion"] = property("sdkVersion") as String
     }
 
