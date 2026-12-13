@@ -1805,3 +1805,103 @@ private fun SimonBoard(ui: GflpUiState, ink: Color) {
                             .background(if (lit) ink else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     )
+{
+                        LightText(text = (idx + 1).toString(), variant = LightTextVariant.Heading)
+                    }
+                }
+            }
+        }
+    }
+}
+ 
+@Composable
+private fun MemoryBoard(ui: GflpUiState, ink: Color) {
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (r in 0 until 4) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (c in 0 until 4) {
+                    val idx = r * 4 + c
+                    val show = ui.memMatched[idx] || idx in ui.memOpen
+                    Box(modifier = Modifier.weight(1f).fillMaxSize().border(1.dp, ink), contentAlignment = Alignment.Center) {
+                        if (show) LightText(text = ui.memVals.getOrNull(idx)?.toString() ?: "", variant = LightTextVariant.Copy)
+                    }
+                }
+            }
+        }
+    }
+}
+ 
+@Composable
+private fun LightsBoard(ui: GflpUiState, ink: Color) {
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (r in 0 until 5) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (c in 0 until 5) {
+                    val on = ui.lights[r * 5 + c]
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .border(1.dp, ink)
+                            .background(if (on) ink else Color.Transparent),
+                    )
+                }
+            }
+        }
+    }
+}
+ 
+@Composable
+private fun DodgeBoard(ui: GflpUiState, ink: Color) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        ui.dodgeBlocks.forEach { b ->
+            drawRect(ink, Offset(b.x * size.width, b.y * size.height), Size(b.w * size.width, 14.dp.toPx()), style = Stroke(2.dp.toPx()))
+        }
+        drawCircle(ink, 8.dp.toPx(), Offset(ui.dodgeX * size.width, size.height * 0.88f))
+    }
+}
+ 
+@Composable
+private fun WhackBoard(ui: GflpUiState, ink: Color) {
+    Column(modifier = Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (r in 0 until 3) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (c in 0 until 3) {
+                    val active = ui.moleIdx == r * 3 + c
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxSize().border(1.dp, ink).background(if (active) ink else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (active) LightText(text = "O", variant = LightTextVariant.Heading)
+                    }
+                }
+            }
+        }
+    }
+}
+ 
+@Composable
+private fun FroggerBoard(ui: GflpUiState, ink: Color) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val cw = size.width / 7f
+        val ch = size.height / 7f
+        for (r in 1..5) drawLine(ink.copy(alpha = 0.15f), Offset(0f, r * ch), Offset(size.width, r * ch), 1f)
+        ui.frogCars.forEach { c ->
+            drawRect(ink, Offset(c.x * size.width - cw * 0.45f, c.row * ch + ch * 0.2f), Size(cw * 0.9f, ch * 0.6f), style = Stroke(2.dp.toPx()))
+        }
+        drawCircle(ink, minOf(cw, ch) * 0.32f, Offset((ui.frogX + 0.5f) * cw, (ui.frogY + 0.5f) * ch))
+    }
+}
+ 
+@Composable
+private fun StackerBoard(ui: GflpUiState, ink: Color) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val rowH = size.height / 16f
+        ui.stackRows.forEachIndexed { i, (x, w) ->
+            val y = size.height - (i + 1) * rowH
+            drawRect(ink, Offset(x * size.width, y + 1f), Size(w * size.width, rowH - 2f))
+        }
+        val curY = size.height - (ui.stackRows.size + 1) * rowH
+        drawRect(ink, Offset(ui.stackCurX * size.width, curY + 1f), Size(ui.stackCurW * size.width, rowH - 2f), style = Stroke(2.5.dp.toPx()))
+    }
+}
