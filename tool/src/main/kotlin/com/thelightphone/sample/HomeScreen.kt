@@ -459,7 +459,7 @@ class HomeScreenViewModel : LightViewModel<Unit>() {
         state.update { cur ->
             if (cur.activeGame != GflpGame.METEORS || cur.gameOver) return@update cur
             val hit = cur.meteors.minByOrNull { hypot(it.x - nx, it.y - ny) } ?: return@update cur
-            if (hypot(hit.x - nx, it.y - ny) > hit.radius + 0.11f) return@update cur
+            if (hypot(hit.x - nx, hit.y - ny) > hit.radius + 0.11f) return@update cur
             var gained = 0
             val nextList = cur.meteors.mapNotNull { rock ->
                 if (rock.id != hit.id) {
