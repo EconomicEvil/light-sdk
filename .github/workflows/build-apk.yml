@@ -25,10 +25,10 @@ jobs:
       - name: Build APK
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug
+          ./gradlew assembleDebug
 
       - name: Publish Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name == 'main' && 'v1.0.0' || github.ref_name }}
-          files: app/build/outputs/apk/debug/*.apk
+          files: "**/build/outputs/apk/debug/*.apk"
